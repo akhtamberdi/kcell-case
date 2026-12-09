@@ -1,49 +1,131 @@
-### Задание для стажировки: конструктор ценников
+# Конструктор ценников
 
-Разработать на Python backend-сервис для создания ценников по настраиваемым шаблонам и формирования PDF для печати на листах **A4**. Примеры ценников находятся в папке `samples`.
+Backend-сервис на FastAPI: создаёт ценники по настраиваемым шаблонам и собирает PDF для печати на листах A4.
 
-**Основные требования:**
+- Шаблоны — JSON-файлы в `templates/`: новый шаблон добавляется без изменения кода.
+- Размеры в `mm` или `cm`, положение каждого элемента (текст, цена, характеристики, QR) задаётся координатами.
+- Любое количество товаров и копий, автоматический перенос на следующие листы.
+- Веб-интерфейс с предпросмотром PDF без скачивания.
 
-- Загрузка и настройка произвольного количества шаблонов без изменения кода.
-- Настройка размера ценника в сантиметрах или миллиметрах, расположения текста, цены, характеристик и QR-кода.
-- Формирование PDF для любого количества товаров и экземпляров ценников с переносом на следующие листы.
-- Данные товаров можно хранить в JSON, моках или локальной БД. Добавление и редактирование товаров реализовывать необязательно.
-- В проекте должны быть Docker Compose, примеры данных и шаблонов, инструкция по запуску и тесты.
+Задание: [price-tag-generator-winter-camp-2026](https://github.com/zfazylz/price-tag-generator-winter-camp-2026).
 
-**Пример данных товаров**
+## Запуск
 
-В файле [`samples/products.json`](samples/products.json) находится массив из трёх товаров по образцам ценников. Его можно использовать как источник данных для сервиса; допустимо выбрать и другой способ хранения.
+```bash
+docker compose up --build
+```
 
-Пример одного товара:
+- Интерфейс с предпросмотром: http://localhost:8000
+- Документация API (Swagger): http://localhost:8000/docs
+
+Тесты:
+
+```bash
+docker compose --profile test run --rm tests
+```
+
+<details>
+<summary>Без Docker (Python 3.10+)</summary>
+
+```bash
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+uvicorn app.main:app --reload
+pytest
+```
+</details>
+
+## API
+
+| Метод | Путь | Описание |
+|---|---|---|
+| GET | `/products` | список товаров |
+| GET | `/products/{id}` | товар |
+| GET | `/templates` | список шаблонов |
+| GET | `/templates/{id}` | шаблон |
+| PUT | `/templates/{id}` | создать или обновить шаблон |
+| POST | `/render` | PDF для скачивания |
+| POST | `/preview` | тот же PDF для просмотра в браузере (`inline`); принимает и несохранённый шаблон в поле `template` |
+
+Пример:
+
+```bash
+curl -X POST http://localhost:8000/render \
+  -H "Content-Type: application/json" \
+  -d '{"template_id": "installment", "items": [
+        {"product_id": "samsung-galaxy-s25-fe-128-white", "copies": 5},
+        {"product_id": "apple-airpods-5-white", "copies": 10}
+      ]}' \
+  -o price-tags.pdf
+```
+
+## Шаблоны
+
+В `templates/` три примера по образцам из задания:
+
+| Шаблон | Размер | На листе A4 |
+|---|---|---|
+| `qr-small` — название и QR | 25.4 × 27.9 мм | 63 |
+| `installment` — рассрочка, тариф, цены, QR в телефоне | 84.5 × 67.5 мм | 8 |
+| `promo` — «смартфон + тариф», QR в телефоне | 60 × 85 мм | 9 |
+
+Чтобы добавить шаблон, положите JSON-файл в `templates/` (папка смонтирована в контейнер) или отправьте его в `PUT /templates/{id}`.
+
+### Формат
 
 ```json
 {
-  "id": "samsung-galaxy-s25-fe-128-white",
-  "name": "Samsung Galaxy S25 FE 5G White, 128 GB",
-  "currency": "KZT",
-  "price_without_tariff": 414990,
-  "price_with_tariff": 414996,
-  "installment": {
-    "monthly_payment": 69166,
-    "months": 6
-  },
-  "tariff": {
-    "minutes_to_other_networks": 120,
-    "internet_gb": 30
-  },
-  "qr_data": "https://activ.kz/shop/shorturl/yvFZiX/"
+  "id": "my-tag",
+  "name": "Мой ценник",
+  "unit": "mm",
+  "width": 60,
+  "height": 40,
+  "page_margin": 10,
+  "gap": 0,
+  "cut_lines": true,
+  "elements": [
+    {"type": "text", "x": 2, "y": 2, "width": 56, "text": "{name}", "font_size": 8, "bold": true, "align": "center", "max_lines": 2},
+    {"type": "text", "x": 2, "y": 30, "width": 30, "text": "{price_without_tariff|money} ₸", "font_size": 12},
+    {"type": "qr", "x": 40, "y": 18, "size": 18}
+  ]
 }
 ```
 
-- `id` — идентификатор товара; `name` — название для отображения на ценнике.
-- `currency` — код валюты; цены и ежемесячный платёж указаны в этой валюте.
-- `price_without_tariff` и `price_with_tariff` — цены без тарифа и с тарифом соответственно.
-- `installment.monthly_payment` — ежемесячный платёж по рассрочке, `installment.months` — её срок в месяцах.
-- `tariff.minutes_to_other_networks` — количество минут на другие сети, `tariff.internet_gb` — объём интернет-трафика в гигабайтах.
-- `qr_data` — ссылка для кодирования в QR-коде; ссылки взяты из QR-кодов на образцах ценников.
+Все координаты и размеры задаются в единицах `unit` (`mm` или `cm`) от левого верхнего угла ценника. Размер шрифта задаётся в пунктах.
 
-**Бонус:**
+| Элемент | Поля |
+|---|---|
+| `text` | `x`, `y`, `width`, `text`, `font_size`, `bold`, `color`, `align` (`left`/`center`/`right`), `line_height`, `max_lines` |
+| `rect` | `x`, `y`, `width`, `height`, `fill`, `stroke`, `stroke_width`, `radius` |
+| `circle` | `x`, `y` (центр), `radius`, `fill`, `stroke`, `stroke_width` |
+| `qr` | `x`, `y`, `size`, `color`, `data` (по умолчанию `{qr_data}`) |
 
-- Графический редактор шаблонов с перетаскиванием элементов.
-- Предварительный просмотр без скачивания PDF.
-- Деплой сервиса с возможностью входа, создания и редактирования шаблонов.
+- Текст переносится по словам в пределах `width` и по `\n`. Если задан `max_lines` и текст не помещается, шрифт уменьшается.
+- Всё, что выходит за границы ценника, обрезается.
+- Подстановки: `{name}`, вложенные поля через точку `{installment.months}`, фильтры `{price_with_tariff|money}` → `414 996` и `|upper`.
+- Неизвестное поле в шаблоне даёт ошибку 422 с его названием.
+
+## Структура
+
+```
+app/
+  main.py          API
+  products.py      товары (чтение data/products.json)
+  templates.py     модель шаблона (Pydantic) и хранение в templates/*.json
+  placeholders.py  подстановка данных товара в текст
+  renderer.py      отрисовка одного ценника (ReportLab)
+  pdf.py           раскладка по листам A4
+  static/          веб-интерфейс
+  fonts/           DejaVu Sans: кириллица, казахские буквы, знак ₸
+data/products.json
+templates/         шаблоны
+tests/
+```
+
+## Решения и упрощения
+
+- Товары хранятся в JSON. Добавлять и редактировать их по заданию не обязательно.
+- Шрифт DejaVu Sans лежит в репозитории: стандартные шрифты PDF не поддерживают кириллицу, казахские буквы и знак ₸.
+- QR рисуется векторными квадратами, поэтому его цвет можно задать любым и при печати он не размывается.
+- Иконки из образцов (трубка, глобус, Trade-In) не повторяются: элемента «картинка» в шаблонах нет.
