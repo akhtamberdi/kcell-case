@@ -4,7 +4,6 @@ services:
     ports:
       - "8000:8000"
     volumes:
-      # шаблоны и товары монтируются снаружи — можно менять без пересборки образа
       - ./templates:/app/templates
       - ./data:/app/data
     restart: unless-stopped
