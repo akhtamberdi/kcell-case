@@ -20,11 +20,17 @@ docker compose up --build
 - Редактор шаблонов: http://localhost:8000/editor
 - Документация API (Swagger): http://localhost:8000/docs
 
-Тесты:
+### Тесты
 
 ```bash
-docker compose --profile test run --rm tests
+docker compose --profile test run --rm tests   # unit + интеграционные
+docker compose --profile test run --rm e2e     # e2e против запущенного контейнера api
 ```
+
+- **Unit** (`test_placeholders.py`, `test_pdf.py`): подстановки, сетка на листе, перенос на листы, мм и см.
+- **API** (`test_api.py`, `test_auth.py`): эндпоинты, валидация, коды ошибок, вход.
+- **Интеграционные** (`test_integration.py`): разбирают готовый PDF. Проверяют тексты и цены на ценнике, размер листа A4, порядок ценников по листам и казахские буквы. Отрисовывают страницу в картинку и **сканируют QR-коды**. Проходят полный цикл шаблона: создать → напечатать → изменить → удалить.
+- **E2E** (`tests/e2e`): те же сценарии по HTTP против живого сервиса, например задеплоенного: `BASE_URL=https://... E2E_ADMIN_PASSWORD=... pytest tests/e2e`. Без `BASE_URL` эти тесты пропускаются.
 
 <details>
 <summary>Без Docker (Python 3.10+)</summary>
@@ -32,7 +38,7 @@ docker compose --profile test run --rm tests
 ```bash
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 uvicorn app.main:app --reload
 pytest
 ```
@@ -62,7 +68,8 @@ ADMIN_USER=admin ADMIN_PASSWORD=secret docker compose up --build
 | GET | `/products/{id}` | товар |
 | GET | `/templates` | список шаблонов |
 | GET | `/templates/{id}` | шаблон |
-| PUT | `/templates/{id}` | создать или обновить шаблон |
+| PUT | `/templates/{id}` | создать или обновить шаблон (нужен вход) |
+| DELETE | `/templates/{id}` | удалить шаблон (нужен вход) |
 | POST | `/render` | PDF для скачивания |
 | POST | `/preview` | тот же PDF для просмотра в браузере (`inline`); принимает и несохранённый шаблон в поле `template` |
 

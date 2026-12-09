@@ -91,6 +91,13 @@ class TemplateRepository:
     def get(self, template_id: str) -> Template | None:
         return next((t for t in self.list() if t.id == template_id), None)
 
+    def delete(self, template_id: str) -> bool:
+        path = self.directory / f"{template_id}.json"
+        if self.get(template_id) is None or not path.exists():
+            return False
+        path.unlink()
+        return True
+
     def save(self, template: Template) -> None:
         self.directory.mkdir(parents=True, exist_ok=True)
         path = self.directory / f"{template.id}.json"

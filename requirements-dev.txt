@@ -1,0 +1,8 @@
+-r requirements.txt
+pytest>=8.3
+httpx>=0.28
+# интеграционные тесты: разбор PDF, отрисовка страницы в картинку, сканирование QR
+pypdf>=5.0
+pypdfium2>=4.30
+pillow>=10.0
+zxing-cpp>=2.2

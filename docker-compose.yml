@@ -9,9 +9,31 @@ services:
     environment:
       - ADMIN_USER=${ADMIN_USER:-admin}
       - ADMIN_PASSWORD=${ADMIN_PASSWORD:-}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      retries: 10
     restart: unless-stopped
 
   tests:
-    build: .
+    build:
+      context: .
+      args:
+        REQUIREMENTS: requirements-dev.txt
     command: ["pytest", "-v"]
+    profiles: ["test"]
+
+  e2e:
+    build:
+      context: .
+      args:
+        REQUIREMENTS: requirements-dev.txt
+    command: ["pytest", "-v", "tests/e2e"]
+    environment:
+      - BASE_URL=http://api:8000
+      - E2E_ADMIN_USER=${ADMIN_USER:-admin}
+      - E2E_ADMIN_PASSWORD=${ADMIN_PASSWORD:-}
+    depends_on:
+      api:
+        condition: service_healthy
     profiles: ["test"]

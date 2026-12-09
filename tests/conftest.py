@@ -13,7 +13,9 @@ def client(tmp_path, monkeypatch):
     """Клиент API, который работает с копией шаблонов во временной папке."""
     shutil.copytree(TEMPLATES_DIR, tmp_path, dirs_exist_ok=True)
     monkeypatch.setattr(main.templates, "directory", tmp_path)
-    return TestClient(main.app)
+    client = TestClient(main.app)
+    client.app_templates_dir = tmp_path
+    return client
 
 
 def count_pages(pdf: bytes) -> int:

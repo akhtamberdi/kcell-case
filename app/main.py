@@ -54,6 +54,12 @@ def save_template(template_id: str, template: Template) -> Template:
     return template
 
 
+@app.delete("/templates/{template_id}", status_code=204, dependencies=[Depends(require_admin)])
+def delete_template(template_id: str) -> None:
+    if not templates.delete(template_id):
+        raise HTTPException(status_code=404, detail=f"Template '{template_id}' not found")
+
+
 class RenderItem(BaseModel):
     product_id: str
     copies: int = Field(default=1, ge=1, le=1000)
