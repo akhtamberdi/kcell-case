@@ -67,20 +67,32 @@ def set_style(canvas: Canvas, fill: str | None, stroke: str | None, stroke_width
         canvas.setLineWidth(stroke_width)
 
 
+MIN_FONT_SIZE = 3
+
+
+def split_lines(text: str, font: str, size: float, width: float) -> list[str]:
+    """Явные переносы "\\n" + автоматический перенос по словам в пределах ширины."""
+    lines = []
+    for paragraph in text.split("\n"):
+        lines += simpleSplit(paragraph, font, size, width) or [""]
+    return lines
+
+
 def draw_text(canvas: Canvas, el: TextElement, data: dict, unit: float, tag_height: float) -> None:
     font = FONT_BOLD if el.bold else FONT
     width = el.width * unit
     text = render_text(el.text, data)
 
-    # явные переносы "\n" + автоматический перенос по ширине
-    lines = []
-    for paragraph in text.split("\n"):
-        lines += simpleSplit(paragraph, font, el.font_size, width) or [""]
+    size = el.font_size
+    lines = split_lines(text, font, size, width)
+    while el.max_lines and len(lines) > el.max_lines and size > MIN_FONT_SIZE:
+        size -= 0.25
+        lines = split_lines(text, font, size, width)
 
-    canvas.setFont(font, el.font_size)
+    canvas.setFont(font, size)
     canvas.setFillColor(HexColor(el.color))
     x = el.x * unit
-    baseline = tag_height - el.y * unit - el.font_size
+    baseline = tag_height - el.y * unit - size
     for line in lines:
         if el.align == "center":
             canvas.drawCentredString(x + width / 2, baseline, line)
@@ -88,7 +100,7 @@ def draw_text(canvas: Canvas, el: TextElement, data: dict, unit: float, tag_heig
             canvas.drawRightString(x + width, baseline, line)
         else:
             canvas.drawString(x, baseline, line)
-        baseline -= el.font_size * el.line_height
+        baseline -= size * el.line_height
 
 
 def draw_rect(canvas: Canvas, el: RectElement, unit: float, tag_height: float) -> None:

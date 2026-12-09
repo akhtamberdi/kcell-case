@@ -2,13 +2,13 @@
   "id": "qr-small",
   "name": "Маленький: название + QR",
   "unit": "mm",
-  "width": 25,
-  "height": 27,
-  "page_margin": 16,
+  "width": 25.4,
+  "height": 27.9,
+  "page_margin": 10,
   "gap": 0,
   "cut_lines": true,
   "elements": [
-    {"type": "text", "x": 0.5, "y": 1, "width": 24, "text": "{name}", "font_size": 5, "bold": true, "align": "center"},
-    {"type": "qr", "x": 3.5, "y": 6, "size": 18, "color": "#5B3A8E"}
+    {"type": "text", "x": 0.7, "y": 1.6, "width": 24, "text": "{name}", "font_size": 4, "bold": true, "align": "center", "max_lines": 2},
+    {"type": "qr", "x": 3.35, "y": 6.2, "size": 18.7, "color": "#5B3A8E"}
   ]
 }

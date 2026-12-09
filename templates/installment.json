@@ -1,0 +1,44 @@
+{
+  "id": "installment",
+  "name": "Рассрочка + тариф + QR в телефоне",
+  "unit": "mm",
+  "width": 84.5,
+  "height": 67.5,
+  "page_margin": 10,
+  "gap": 0,
+  "cut_lines": true,
+  "elements": [
+    {"type": "text", "x": 1, "y": 1.5, "width": 82.5, "text": "{name}", "font_size": 6.8, "color": "#151515", "align": "center", "max_lines": 1},
+
+    {"type": "rect", "x": 19.2, "y": 5.3, "width": 46.3, "height": 10, "fill": "#882FCE", "radius": 1},
+    {"type": "text", "x": 20, "y": 7.6, "width": 34.8, "text": "{installment.monthly_payment|money} x {installment.months}", "font_size": 16, "bold": true, "color": "#FFFFFF", "align": "right", "max_lines": 1},
+    {"type": "text", "x": 55.6, "y": 8.2, "width": 9, "text": "ай\nмес", "font_size": 5.5, "bold": true, "color": "#FFFFFF", "line_height": 1.1},
+
+    {"type": "rect", "x": 4.2, "y": 31.8, "width": 46.5, "height": 12.9, "fill": "#FFFFFF", "stroke": "#DFDFDF", "radius": 1.2},
+    {"type": "text", "x": 5.6, "y": 33.6, "width": 20, "text": "{tariff.minutes_to_other_networks}мин", "font_size": 9, "bold": true, "color": "#882FCE"},
+    {"type": "text", "x": 25, "y": 33.6, "width": 4, "text": "+", "font_size": 9, "bold": true, "color": "#882FCE"},
+    {"type": "text", "x": 29.9, "y": 33.6, "width": 20, "text": "{tariff.internet_gb} ГБ", "font_size": 9, "bold": true, "color": "#882FCE"},
+    {"type": "text", "x": 5.6, "y": 38.3, "width": 22, "text": "Басқа желілерге\nНа другие сети", "font_size": 5, "color": "#090909", "line_height": 1.5},
+    {"type": "text", "x": 29.9, "y": 38.3, "width": 20, "text": "трафик\nИнтернет", "font_size": 5, "color": "#090909", "line_height": 1.5},
+
+    {"type": "rect", "x": 4.2, "y": 46, "width": 22.4, "height": 10.5, "fill": "#FFFFFF", "stroke": "#DFDFDF", "radius": 1.2},
+    {"type": "text", "x": 5.9, "y": 47.2, "width": 20, "text": "Тарифпен\nС тарифом", "font_size": 4.6, "color": "#090909"},
+    {"type": "text", "x": 5.9, "y": 52, "width": 20, "text": "{price_with_tariff|money} ₸", "font_size": 8.5, "bold": true, "color": "#090909"},
+    {"type": "rect", "x": 28.1, "y": 46, "width": 22.4, "height": 10.5, "fill": "#FFFFFF", "stroke": "#DFDFDF", "radius": 1.2},
+    {"type": "text", "x": 29.8, "y": 47.2, "width": 20, "text": "Тарифсіз\nБез тарифа", "font_size": 4.6, "color": "#090909"},
+    {"type": "text", "x": 29.8, "y": 52, "width": 20, "text": "{price_without_tariff|money} ₸", "font_size": 8.5, "bold": true, "color": "#090909"},
+
+    {"type": "rect", "x": 10.9, "y": 58.7, "width": 14.7, "height": 5, "stroke": "#DFDFDF", "radius": 2.5},
+    {"type": "circle", "x": 13.45, "y": 61.2, "radius": 1.15, "fill": "#ED1361"},
+    {"type": "text", "x": 15.3, "y": 60, "width": 10, "text": "Trade-In", "font_size": 5.8, "color": "#ED1361"},
+    {"type": "rect", "x": 27.3, "y": 58.7, "width": 13, "height": 5, "stroke": "#DFDFDF", "radius": 2.5},
+    {"type": "text", "x": 27.3, "y": 60, "width": 13, "text": "0 - 0 - {installment.months}", "font_size": 5.8, "color": "#ED1361", "align": "center"},
+
+    {"type": "rect", "x": 58.4, "y": 27.7, "width": 22.3, "height": 48.4, "fill": "#252525", "radius": 3.5},
+    {"type": "rect", "x": 59.1, "y": 28.3, "width": 21, "height": 47.1, "fill": "#FFFFFF", "radius": 3},
+    {"type": "rect", "x": 67.7, "y": 29, "width": 3.8, "height": 0.6, "fill": "#252525", "radius": 0.3},
+    {"type": "text", "x": 59.1, "y": 37.5, "width": 21, "text": "Барлық бөліп төлеу\nнұсқалары", "font_size": 4.4, "align": "center"},
+    {"type": "qr", "x": 62.0, "y": 43.9, "size": 15.2},
+    {"type": "text", "x": 59.1, "y": 61, "width": 21, "text": "Все варианты\nрассрочки", "font_size": 4.4, "align": "center"}
+  ]
+}

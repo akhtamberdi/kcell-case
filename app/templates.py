@@ -24,6 +24,7 @@ class TextElement(BaseModel):
     color: Color = "#000000"
     align: Literal["left", "center", "right"] = "left"
     line_height: float = 1.2  # множитель от font_size
+    max_lines: int | None = Field(default=None, ge=1)  # если не влезает — шрифт уменьшается
 
 
 class RectElement(BaseModel):
