@@ -3,12 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Редактор шаблонов</title>
+  <title>Редактор шаблонов — Генератор ценников</title>
   <style>
     * { box-sizing: border-box; }
     body { margin: 0; font-family: system-ui, sans-serif; color: #1f1f1f; background: #f4f4f6; height: 100vh; display: flex; flex-direction: column; }
+    nav { display: flex; align-items: center; gap: 6px; padding: 0 20px; height: 52px; background: #1f1f2e; color: #fff; flex-shrink: 0; }
+    nav .brand { font-weight: 700; font-size: 16px; margin-right: 20px; }
+    nav a { color: #c9c9d6; text-decoration: none; font-size: 14px; padding: 7px 12px; border-radius: 6px; }
+    nav a:hover { background: #2e2e42; color: #fff; }
+    nav a.active { background: #882fce; color: #fff; }
+    nav .spacer { flex: 1; }
     header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 16px; background: #fff; border-bottom: 1px solid #e3e3e8; }
-    header h1 { font-size: 16px; margin: 0 12px 0 0; }
     header .spacer { flex: 1; }
     button, select { font-size: 13px; padding: 6px 10px; border: 1px solid #d0d0d8; border-radius: 6px; background: #fff; cursor: pointer; }
     button.primary { background: #882fce; border-color: #882fce; color: #fff; }
@@ -41,8 +46,16 @@
   </style>
 </head>
 <body>
+  <nav>
+    <span class="brand">Генератор ценников</span>
+    <a href="/">Печать</a>
+    <a href="/editor" class="active">Редактор шаблонов</a>
+    <span class="spacer"></span>
+    <a href="/docs" target="_blank">API · Swagger</a>
+  </nav>
+
   <header>
-    <h1>Редактор шаблонов</h1>
+    <span>Шаблон:</span>
     <select id="template-select"></select>
     <button id="new-btn">Новый</button>
     <span class="spacer"></span>
@@ -54,7 +67,6 @@
     <span class="spacer"></span>
     <span id="status"></span>
     <button class="primary" id="save-btn">Сохранить</button>
-    <a href="/">← К печати</a>
   </header>
 
   <div class="layout">
@@ -93,7 +105,8 @@
     let products = [];
     let template = null;      // редактируемый шаблон (ещё не сохранён)
     let savedIds = [];        // id шаблонов на сервере
-    let selection = [];       // индексы выделенных элементов (Shift+клик — несколько)
+    let selection = [];       // индексы выделенных элементов (Ctrl/Shift+клик — несколько)
+    const isMultiSelect = (event) => event.ctrlKey || event.metaKey || event.shiftKey;
     const single = () => (selection.length === 1 ? selection[0] : null);
     let scale = 1;            // пикселей на единицу шаблона
     let previewTimer = null;
@@ -194,7 +207,7 @@
     function startDrag(event, index, mode) {
       event.preventDefault();
       event.stopPropagation();
-      if (mode === "move" && event.shiftKey) return toggle(index);
+      if (mode === "move" && isMultiSelect(event)) return toggle(index);
       if (!selection.includes(index)) {
         selection = [index];
         renderPanel();
@@ -330,7 +343,7 @@
         const item = document.createElement("div");
         item.className = selection.includes(index) ? "active" : "";
         item.textContent = `${index + 1}. ${el.type}${el.text ? ": " + el.text.replace(/\n/g, " ") : ""}`;
-        item.addEventListener("click", (event) => (event.shiftKey ? toggle(index) : select(index)));
+        item.addEventListener("click", (event) => (isMultiSelect(event) ? toggle(index) : select(index)));
         list.appendChild(item);
       });
       panel.appendChild(list);
@@ -345,7 +358,7 @@
         }
         const hint = document.createElement("p");
         hint.className = "hint";
-        hint.textContent = "Клик — выбрать элемент, Shift+клик — выбрать несколько (например, все части телефона). " +
+        hint.textContent = "Клик — выбрать элемент, Ctrl+клик — выбрать несколько (например, все части телефона). " +
           "Перетаскивайте мышью, синий квадрат меняет размер, стрелки двигают на 0.1, Delete удаляет.";
         panel.appendChild(hint);
         return;
@@ -475,7 +488,11 @@
         let templates;
         [templates, products] = await Promise.all([loadTemplateList(), api("/products").then((r) => r.json())]);
         $("product-select").innerHTML = products.map((p) => `<option value="${p.id}">${p.name}</option>`).join("");
-        loadTemplate(templates[0] ?? NEW_TEMPLATE);
+        // /editor?template=installment — открыть конкретный шаблон (ссылка со страницы печати)
+        const requested = new URLSearchParams(location.search).get("template");
+        const initial = templates.find((t) => t.id === requested) ?? templates[0] ?? NEW_TEMPLATE;
+        $("template-select").value = initial.id;
+        loadTemplate(initial);
       } catch (error) {
         setStatus(error.message, true);
       }

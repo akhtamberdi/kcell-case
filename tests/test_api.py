@@ -12,7 +12,7 @@ def test_health(client):
 
 
 def test_web_pages(client):
-    assert "Конструктор ценников" in client.get("/").text
+    assert "Генератор ценников" in client.get("/").text
     assert "Редактор шаблонов" in client.get("/editor").text
 
 

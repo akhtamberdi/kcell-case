@@ -3,10 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Конструктор ценников</title>
+  <title>Генератор ценников</title>
   <style>
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: system-ui, sans-serif; color: #1f1f1f; background: #f4f4f6; height: 100vh; display: flex; }
+    body { margin: 0; font-family: system-ui, sans-serif; color: #1f1f1f; background: #f4f4f6; height: 100vh; display: flex; flex-direction: column; }
+    nav { display: flex; align-items: center; gap: 6px; padding: 0 20px; height: 52px; background: #1f1f2e; color: #fff; flex-shrink: 0; }
+    nav .brand { font-weight: 700; font-size: 16px; margin-right: 20px; }
+    nav a { color: #c9c9d6; text-decoration: none; font-size: 14px; padding: 7px 12px; border-radius: 6px; }
+    nav a:hover { background: #2e2e42; color: #fff; }
+    nav a.active { background: #882fce; color: #fff; }
+    nav .spacer { flex: 1; }
+    .content { flex: 1; display: flex; min-height: 0; }
+    .editor-card { display: block; padding: 10px 12px; border: 1px dashed #882fce; border-radius: 8px; background: #faf6fe; color: #5d1f91; font-size: 13px; text-decoration: none; }
+    .editor-card:hover { background: #f3e9fc; }
+    .editor-card b { display: block; margin-bottom: 2px; }
     aside { width: 360px; padding: 20px; background: #fff; border-right: 1px solid #e3e3e8; display: flex; flex-direction: column; gap: 16px; overflow-y: auto; }
     main { flex: 1; display: flex; }
     iframe { flex: 1; border: 0; background: #e9e9ee; }
@@ -31,18 +41,32 @@
     .secondary { background: #fff; color: #882fce; }
     .total { font-size: 13px; color: #666; }
     .error { color: #c62828; font-size: 13px; white-space: pre-wrap; }
-    @media (max-width: 760px) { body { flex-direction: column; height: auto; } aside { width: 100%; } main { height: 80vh; } }
+    @media (max-width: 760px) { body { height: auto; } .content { flex-direction: column; } aside { width: 100%; } main { height: 80vh; } nav .brand { display: none; } }
   </style>
 </head>
 <body>
+  <nav>
+    <span class="brand">Генератор ценников</span>
+    <a href="/" class="active">Печать</a>
+    <a href="/editor">Редактор шаблонов</a>
+    <span class="spacer"></span>
+    <a href="/docs" target="_blank">API · Swagger</a>
+  </nav>
+
+  <div class="content">
   <aside>
-    <h1>Конструктор ценников</h1>
+    <h1>Печать ценников на A4</h1>
 
     <div>
       <label for="template">Шаблон</label>
       <select id="template"></select>
       <div class="hint" id="template-info"></div>
     </div>
+
+    <a class="editor-card" id="edit-link" href="/editor">
+      <b>Изменить этот шаблон в редакторе →</b>
+      Перетаскивайте элементы, меняйте размеры, цвета и текст или создайте новый шаблон.
+    </a>
 
     <div class="options">
       <label class="inline">Зазор между ценниками
@@ -66,12 +90,12 @@
       <button class="secondary" id="preview-btn">Обновить</button>
       <button class="primary" id="download-btn">Скачать PDF</button>
     </div>
-    <div class="hint"><a href="/editor">Редактор шаблонов</a> · API: <a href="/docs" target="_blank">/docs</a></div>
   </aside>
 
   <main>
     <iframe id="preview" title="Предпросмотр PDF"></iframe>
   </main>
+  </div>
 
   <script>
     const $ = (id) => document.getElementById(id);
@@ -148,6 +172,7 @@
       const t = templates.find((t) => t.id === $("template").value);
       if (!t) return;
       $("template-info").textContent = `${t.width} × ${t.height} ${t.unit}`;
+      $("edit-link").href = `/editor?template=${encodeURIComponent(t.id)}`;
       $("gap").value = t.gap;
       $("corner-radius").value = t.corner_radius;
       $("cut-lines").checked = t.cut_lines;
