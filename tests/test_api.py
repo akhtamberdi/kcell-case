@@ -11,6 +11,11 @@ def test_health(client):
     assert client.get("/health").json() == {"status": "ok"}
 
 
+def test_web_pages(client):
+    assert "Конструктор ценников" in client.get("/").text
+    assert "Редактор шаблонов" in client.get("/editor").text
+
+
 def test_products(client):
     products = client.get("/products").json()
     assert len(products) == 3

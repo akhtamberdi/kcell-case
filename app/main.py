@@ -114,3 +114,8 @@ def preview(request: PreviewRequest) -> Response:
 @app.get("/", include_in_schema=False)
 def index() -> FileResponse:
     return FileResponse(STATIC_DIR / "index.html")
+
+
+@app.get("/editor", include_in_schema=False)
+def editor() -> FileResponse:
+    return FileResponse(STATIC_DIR / "editor.html")
