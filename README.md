@@ -60,6 +60,8 @@ curl -X POST http://localhost:8000/render \
   -o price-tags.pdf
 ```
 
+Необязательные поля `gap` (зазор между ценниками), `corner_radius` (скругление углов, `0` — прямые) и `cut_lines` (линии реза) переопределяют значения шаблона только для этой печати. Например, `"gap": 0` ставит ценники встык, и соседние ценники режутся по одной общей линии.
+
 ## Шаблоны
 
 В `templates/` три примера по образцам из задания:
@@ -84,6 +86,7 @@ curl -X POST http://localhost:8000/render \
   "page_margin": 10,
   "gap": 0,
   "cut_lines": true,
+  "corner_radius": 0,
   "elements": [
     {"type": "text", "x": 2, "y": 2, "width": 56, "text": "{name}", "font_size": 8, "bold": true, "align": "center", "max_lines": 2},
     {"type": "text", "x": 2, "y": 30, "width": 30, "text": "{price_without_tariff|money} ₸", "font_size": 12},
@@ -102,7 +105,7 @@ curl -X POST http://localhost:8000/render \
 | `qr` | `x`, `y`, `size`, `color`, `data` (по умолчанию `{qr_data}`) |
 
 - Текст переносится по словам в пределах `width` и по `\n`. Если задан `max_lines` и текст не помещается, шрифт уменьшается.
-- Всё, что выходит за границы ценника, обрезается.
+- Всё, что выходит за границы ценника, обрезается (с учётом скругления углов `corner_radius`).
 - Подстановки: `{name}`, вложенные поля через точку `{installment.months}`, фильтры `{price_with_tariff|money}` → `414 996` и `|upper`.
 - Неизвестное поле в шаблоне даёт ошибку 422 с его названием.
 

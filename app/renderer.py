@@ -29,13 +29,14 @@ def draw_tag(canvas: Canvas, template: Template, data: dict, left: float, bottom
     unit = UNITS[template.unit]
     width = template.width * unit
     height = template.height * unit
+    radius = min(template.corner_radius * unit, width / 2, height / 2)
 
     canvas.saveState()
     canvas.translate(left, bottom)
 
     # всё, что выходит за границы ценника, обрезается
     clip = canvas.beginPath()
-    clip.rect(0, 0, width, height)
+    clip.roundRect(0, 0, width, height, radius)
     canvas.clipPath(clip, stroke=0, fill=0)
 
     for element in template.elements:
@@ -55,7 +56,7 @@ def draw_tag(canvas: Canvas, template: Template, data: dict, left: float, bottom
         canvas.setDash(2, 2)
         canvas.setLineWidth(0.3)
         canvas.setStrokeColor(HexColor("#999999"))
-        canvas.rect(left, bottom, width, height, stroke=1, fill=0)
+        canvas.roundRect(left, bottom, width, height, radius, stroke=1, fill=0)
         canvas.restoreState()
 
 

@@ -61,6 +61,10 @@ class RenderItem(BaseModel):
 class RenderRequest(BaseModel):
     template_id: str
     items: list[RenderItem] = Field(min_length=1)
+    # переопределяют значения из шаблона только для этой печати (gap — в единицах шаблона)
+    gap: float | None = Field(default=None, ge=0)
+    cut_lines: bool | None = None
+    corner_radius: float | None = Field(default=None, ge=0)
 
 
 class PreviewRequest(RenderRequest):
@@ -72,6 +76,9 @@ def make_pdf(template: Template | None, request: RenderRequest, disposition: str
         template = templates.get(request.template_id)
     if template is None:
         raise HTTPException(status_code=404, detail=f"Template '{request.template_id}' not found")
+
+    overrides = {"gap": request.gap, "cut_lines": request.cut_lines, "corner_radius": request.corner_radius}
+    template = template.model_copy(update={k: v for k, v in overrides.items() if v is not None})
 
     tags = []
     for item in request.items:

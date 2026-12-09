@@ -73,6 +73,7 @@ class Template(BaseModel):
     page_margin: float = 5  # поля листа A4
     gap: float = 0  # расстояние между ценниками
     cut_lines: bool = True  # пунктирная рамка для резки
+    corner_radius: float = Field(default=0, ge=0)  # скругление углов ценника, 0 — прямые
     elements: list[Element] = []
 
 

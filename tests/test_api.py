@@ -53,6 +53,22 @@ def test_render_many_copies_spans_pages(client):
     assert response.headers["content-disposition"].startswith("attachment")
 
 
+def test_gap_override_in_request(client):
+    # qr-small встык помещается 7 x 9 = 63 на лист; с зазором 5 мм — 6 x 8 = 48
+    body = {"template_id": "qr-small", "items": [{"product_id": PRODUCT, "copies": 63}]}
+    assert count_pages(client.post("/render", json=body | {"gap": 0}).content) == 1
+    assert count_pages(client.post("/render", json=body | {"gap": 5}).content) == 2
+    assert client.post("/render", json=body | {"gap": -1}).status_code == 422
+    assert client.get("/templates/qr-small").json()["gap"] == 1  # шаблон не изменился
+
+
+def test_corner_radius_override(client):
+    body = {"template_id": "promo", "items": [{"product_id": PRODUCT}]}
+    assert client.post("/preview", json=body | {"corner_radius": 3}).status_code == 200
+    assert client.post("/preview", json=body | {"corner_radius": 1000}).status_code == 200  # ограничивается половиной стороны
+    assert client.post("/preview", json=body | {"corner_radius": -1}).status_code == 422
+
+
 def test_preview_is_inline(client):
     response = client.post("/preview", json={"template_id": "promo", "items": [{"product_id": PRODUCT}]})
     assert response.status_code == 200

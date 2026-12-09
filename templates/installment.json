@@ -5,8 +5,9 @@
   "width": 84.5,
   "height": 67.5,
   "page_margin": 10,
-  "gap": 0,
+  "gap": 1,
   "cut_lines": true,
+  "corner_radius": 3,
   "elements": [
     {"type": "text", "x": 1, "y": 1.5, "width": 82.5, "text": "{name}", "font_size": 6.8, "color": "#151515", "align": "center", "max_lines": 1},
 
