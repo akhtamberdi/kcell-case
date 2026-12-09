@@ -1,7 +1,8 @@
 from fastapi import FastAPI, HTTPException, Response
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
-from app.config import PRODUCTS_FILE, TEMPLATES_DIR
+from app.config import PRODUCTS_FILE, STATIC_DIR, TEMPLATES_DIR
 from app.pdf import build_pdf
 from app.products import Product, ProductRepository
 from app.templates import Template, TemplateRepository
@@ -62,10 +63,13 @@ class RenderRequest(BaseModel):
     items: list[RenderItem] = Field(min_length=1)
 
 
-@app.post("/render", response_class=Response)
-def render(request: RenderRequest) -> Response:
-    """PDF с ценниками на листах A4. Каждый товар печатается `copies` раз."""
-    template = templates.get(request.template_id)
+class PreviewRequest(RenderRequest):
+    template: Template | None = None  # несохранённый шаблон (из редактора); если задан, template_id не нужен
+
+
+def make_pdf(template: Template | None, request: RenderRequest, disposition: str) -> Response:
+    if template is None:
+        template = templates.get(request.template_id)
     if template is None:
         raise HTTPException(status_code=404, detail=f"Template '{request.template_id}' not found")
 
@@ -84,5 +88,22 @@ def render(request: RenderRequest) -> Response:
     return Response(
         content=pdf,
         media_type="application/pdf",
-        headers={"Content-Disposition": 'attachment; filename="price-tags.pdf"'},
+        headers={"Content-Disposition": f'{disposition}; filename="price-tags.pdf"'},
     )
+
+
+@app.post("/render", response_class=Response)
+def render(request: RenderRequest) -> Response:
+    """PDF с ценниками на листах A4 (скачивание). Каждый товар печатается `copies` раз."""
+    return make_pdf(None, request, "attachment")
+
+
+@app.post("/preview", response_class=Response)
+def preview(request: PreviewRequest) -> Response:
+    """Тот же PDF, но открывается в браузере, а не скачивается."""
+    return make_pdf(request.template, request, "inline")
+
+
+@app.get("/", include_in_schema=False)
+def index() -> FileResponse:
+    return FileResponse(STATIC_DIR / "index.html")

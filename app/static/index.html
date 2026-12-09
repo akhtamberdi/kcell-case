@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Конструктор ценников</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, sans-serif; color: #1f1f1f; background: #f4f4f6; height: 100vh; display: flex; }
+    aside { width: 360px; padding: 20px; background: #fff; border-right: 1px solid #e3e3e8; display: flex; flex-direction: column; gap: 16px; overflow-y: auto; }
+    main { flex: 1; display: flex; }
+    iframe { flex: 1; border: 0; background: #e9e9ee; }
+    h1 { font-size: 18px; margin: 0; }
+    label { font-size: 13px; color: #666; display: block; margin-bottom: 6px; }
+    select { width: 100%; padding: 8px; font-size: 14px; border: 1px solid #d0d0d8; border-radius: 6px; }
+    .hint { font-size: 12px; color: #888; margin-top: 4px; }
+    .product { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid #f0f0f3; }
+    .product-name { flex: 1; font-size: 13px; }
+    .product-price { font-size: 12px; color: #888; }
+    .counter { display: flex; align-items: center; }
+    .counter button { width: 28px; height: 28px; border: 1px solid #d0d0d8; background: #fafafa; cursor: pointer; font-size: 16px; }
+    .counter button:first-child { border-radius: 6px 0 0 6px; }
+    .counter button:last-child { border-radius: 0 6px 6px 0; }
+    .counter input { width: 48px; height: 28px; text-align: center; border: 1px solid #d0d0d8; border-left: 0; border-right: 0; font-size: 14px; }
+    .actions { display: flex; gap: 8px; margin-top: auto; }
+    .actions button { flex: 1; padding: 10px; font-size: 14px; border-radius: 6px; cursor: pointer; border: 1px solid #882fce; }
+    .primary { background: #882fce; color: #fff; }
+    .secondary { background: #fff; color: #882fce; }
+    .total { font-size: 13px; color: #666; }
+    .error { color: #c62828; font-size: 13px; white-space: pre-wrap; }
+    @media (max-width: 760px) { body { flex-direction: column; height: auto; } aside { width: 100%; } main { height: 80vh; } }
+  </style>
+</head>
+<body>
+  <aside>
+    <h1>Конструктор ценников</h1>
+
+    <div>
+      <label for="template">Шаблон</label>
+      <select id="template"></select>
+      <div class="hint" id="template-info"></div>
+    </div>
+
+    <div>
+      <label>Товары и количество ценников</label>
+      <div id="products"></div>
+    </div>
+
+    <div class="total" id="total"></div>
+    <div class="error" id="error"></div>
+
+    <div class="actions">
+      <button class="secondary" id="preview-btn">Обновить</button>
+      <button class="primary" id="download-btn">Скачать PDF</button>
+    </div>
+    <div class="hint">API: <a href="/docs" target="_blank">/docs</a></div>
+  </aside>
+
+  <main>
+    <iframe id="preview" title="Предпросмотр PDF"></iframe>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    let templates = [];
+    let previewUrl = null;
+    let timer = null;
+
+    async function api(path, options) {
+      const response = await fetch(path, options);
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        const detail = typeof body.detail === "string" ? body.detail : JSON.stringify(body.detail, null, 2);
+        throw new Error(detail || response.statusText);
+      }
+      return response;
+    }
+
+    function requestBody() {
+      const items = [...document.querySelectorAll("#products input")]
+        .map((input) => ({ product_id: input.dataset.id, copies: Number(input.value) }))
+        .filter((item) => item.copies > 0);
+      return { template_id: $("template").value, items };
+    }
+
+    async function postPdf(path) {
+      const body = requestBody();
+      $("total").textContent = `Всего ценников: ${body.items.reduce((sum, i) => sum + i.copies, 0)}`;
+      if (body.items.length === 0) throw new Error("Выберите хотя бы один товар");
+      const response = await api(path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      return URL.createObjectURL(await response.blob());
+    }
+
+    async function updatePreview() {
+      $("error").textContent = "";
+      try {
+        const url = await postPdf("/preview");
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+        previewUrl = url;
+        $("preview").src = url;
+      } catch (error) {
+        $("error").textContent = error.message;
+      }
+    }
+
+    function schedulePreview() {
+      clearTimeout(timer);
+      timer = setTimeout(updatePreview, 300);
+    }
+
+    async function download() {
+      $("error").textContent = "";
+      try {
+        const link = document.createElement("a");
+        link.href = await postPdf("/render");
+        link.download = `price-tags-${$("template").value}.pdf`;
+        link.click();
+        URL.revokeObjectURL(link.href);
+      } catch (error) {
+        $("error").textContent = error.message;
+      }
+    }
+
+    function showTemplateInfo() {
+      const t = templates.find((t) => t.id === $("template").value);
+      $("template-info").textContent = t ? `${t.width} × ${t.height} ${t.unit}` : "";
+    }
+
+    function renderProducts(products) {
+      $("products").innerHTML = "";
+      for (const p of products) {
+        const row = document.createElement("div");
+        row.className = "product";
+        row.innerHTML = `
+          <div class="product-name">${p.name}<div class="product-price">${p.price_without_tariff.toLocaleString("ru-RU")} ₸</div></div>
+          <div class="counter">
+            <button type="button" data-step="-1">−</button>
+            <input type="number" min="0" max="1000" value="1" data-id="${p.id}">
+            <button type="button" data-step="1">+</button>
+          </div>`;
+        const input = row.querySelector("input");
+        row.querySelectorAll("button").forEach((button) =>
+          button.addEventListener("click", () => {
+            input.value = Math.max(0, Number(input.value) + Number(button.dataset.step));
+            schedulePreview();
+          })
+        );
+        input.addEventListener("input", schedulePreview);
+        $("products").appendChild(row);
+      }
+    }
+
+    async function init() {
+      try {
+        const [templatesResponse, productsResponse] = await Promise.all([api("/templates"), api("/products")]);
+        templates = await templatesResponse.json();
+        renderProducts(await productsResponse.json());
+        $("template").innerHTML = templates.map((t) => `<option value="${t.id}">${t.name}</option>`).join("");
+        showTemplateInfo();
+        updatePreview();
+      } catch (error) {
+        $("error").textContent = error.message;
+      }
+    }
+
+    $("template").addEventListener("change", () => { showTemplateInfo(); updatePreview(); });
+    $("preview-btn").addEventListener("click", updatePreview);
+    $("download-btn").addEventListener("click", download);
+    init();
+  </script>
+</body>
+</html>
