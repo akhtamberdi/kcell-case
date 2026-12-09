@@ -1,10 +1,12 @@
+import math
+
 from fastapi import Depends, FastAPI, HTTPException, Response
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from app.auth import require_admin
 from app.config import PRODUCTS_FILE, STATIC_DIR, TEMPLATES_DIR
-from app.pdf import build_pdf
+from app.pdf import build_pdf, grid_positions
 from app.products import Product, ProductRepository
 from app.templates import Template, TemplateRepository
 
@@ -96,13 +98,18 @@ def make_pdf(template: Template | None, request: RenderRequest, disposition: str
 
     try:
         pdf = build_pdf(template, tags)
+        per_page = len(grid_positions(template))
     except (KeyError, ValueError) as error:
         raise HTTPException(status_code=422, detail=str(error))
 
     return Response(
         content=pdf,
         media_type="application/pdf",
-        headers={"Content-Disposition": f'{disposition}; filename="price-tags.pdf"'},
+        headers={
+            "Content-Disposition": f'{disposition}; filename="price-tags.pdf"',
+            "X-Tags-Per-Page": str(per_page),
+            "X-Pages": str(math.ceil(len(tags) / per_page)),
+        },
     )
 
 

@@ -74,6 +74,14 @@ def test_corner_radius_override(client):
     assert client.post("/preview", json=body | {"corner_radius": -1}).status_code == 422
 
 
+def test_page_count_headers(client):
+    # installment: 2 x 4 = 8 ценников на лист, 20 копий -> 3 листа
+    response = client.post("/render", json={"template_id": "installment", "items": [{"product_id": PRODUCT, "copies": 20}]})
+    assert response.headers["x-tags-per-page"] == "8"
+    assert response.headers["x-pages"] == "3"
+    assert count_pages(response.content) == 3
+
+
 def test_preview_is_inline(client):
     response = client.post("/preview", json={"template_id": "promo", "items": [{"product_id": PRODUCT}]})
     assert response.status_code == 200

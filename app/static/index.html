@@ -13,6 +13,9 @@
     nav a:hover { background: #2e2e42; color: #fff; }
     nav a.active { background: #882fce; color: #fff; }
     nav .spacer { flex: 1; }
+    main { position: relative; }
+    .loading { position: absolute; top: 16px; right: 24px; padding: 8px 14px; border-radius: 20px; background: #1f1f2e; color: #fff; font-size: 13px; box-shadow: 0 2px 8px rgba(0, 0, 0, .2); }
+    .loading[hidden] { display: none; }
     .content { flex: 1; display: flex; min-height: 0; }
     .editor-card { display: block; padding: 10px 12px; border: 1px dashed #882fce; border-radius: 8px; background: #faf6fe; color: #5d1f91; font-size: 13px; text-decoration: none; }
     .editor-card:hover { background: #f3e9fc; }
@@ -41,7 +44,15 @@
     .secondary { background: #fff; color: #882fce; }
     .total { font-size: 13px; color: #666; }
     .error { color: #c62828; font-size: 13px; white-space: pre-wrap; }
-    @media (max-width: 760px) { body { height: auto; } .content { flex-direction: column; } aside { width: 100%; } main { height: 80vh; } nav .brand { display: none; } }
+    @media (max-width: 760px) {
+      body { height: auto; }
+      nav { padding: 0 8px; gap: 2px; }
+      nav .brand { display: none; }
+      nav a { padding: 7px 8px; font-size: 13px; white-space: nowrap; }
+      .content { flex-direction: column; }
+      aside { width: 100%; padding: 16px; }
+      main { height: 80vh; }
+    }
   </style>
 </head>
 <body>
@@ -94,6 +105,7 @@
 
   <main>
     <iframe id="preview" title="Предпросмотр PDF"></iframe>
+    <div id="loading" class="loading" hidden>Генерация PDF…</div>
   </main>
   </div>
 
@@ -128,20 +140,33 @@
 
     async function postPdf(path) {
       const body = requestBody();
-      $("total").textContent = `Всего ценников: ${body.items.reduce((sum, i) => sum + i.copies, 0)}`;
+      const total = body.items.reduce((sum, i) => sum + i.copies, 0);
+      $("total").textContent = `Всего ценников: ${total}`;
       if (body.items.length === 0) throw new Error("Выберите хотя бы один товар");
-      const response = await api(path, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      return URL.createObjectURL(await response.blob());
+      $("loading").hidden = false;
+      try {
+        const response = await api(path, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        const pages = response.headers.get("X-Pages");
+        const perPage = response.headers.get("X-Tags-Per-Page");
+        $("total").textContent = `Всего ценников: ${total} · листов A4: ${pages} · на листе: ${perPage}`;
+        return URL.createObjectURL(await response.blob());
+      } finally {
+        $("loading").hidden = true;
+      }
     }
+
+    let previewRequest = 0;
 
     async function updatePreview() {
       $("error").textContent = "";
+      const request = ++previewRequest;
       try {
         const url = await postPdf("/preview");
+        if (request !== previewRequest) return URL.revokeObjectURL(url);  // пришёл ответ на устаревший запрос
         if (previewUrl) URL.revokeObjectURL(previewUrl);
         previewUrl = url;
         $("preview").src = url;

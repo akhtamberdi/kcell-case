@@ -58,6 +58,7 @@
     <span>Шаблон:</span>
     <select id="template-select"></select>
     <button id="new-btn">Новый</button>
+    <button id="delete-btn">Удалить шаблон</button>
     <span class="spacer"></span>
     <span>Добавить:</span>
     <button data-add="text">Текст</button>
@@ -448,6 +449,19 @@
       }
     }
 
+    async function deleteTemplate() {
+      const id = $("template-select").value;
+      if (!id || !confirm(`Удалить шаблон "${id}"? Это нельзя отменить.`)) return;
+      try {
+        await api(`/templates/${encodeURIComponent(id)}`, { method: "DELETE" });
+        const templates = await loadTemplateList();
+        loadTemplate(templates[0] ?? NEW_TEMPLATE);
+        setStatus("Удалено ✓");
+      } catch (error) {
+        setStatus(error.message, true);
+      }
+    }
+
     // ---------- предпросмотр (рисует бэкенд) ----------
 
     function schedulePreview() {
@@ -503,6 +517,7 @@
     });
     $("new-btn").addEventListener("click", () => loadTemplate(NEW_TEMPLATE));
     $("save-btn").addEventListener("click", save);
+    $("delete-btn").addEventListener("click", deleteTemplate);
     $("product-select").addEventListener("change", () => { renderCanvas(); updatePreview(); });
     document.querySelectorAll("[data-add]").forEach((b) => b.addEventListener("click", () => addElement(b.dataset.add)));
     $("canvas").parentElement.addEventListener("pointerdown", (e) => { if (e.target === e.currentTarget) select(null); });

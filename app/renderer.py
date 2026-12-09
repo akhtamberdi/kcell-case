@@ -3,6 +3,8 @@
 ReportLab считает координаты в пунктах (pt) от левого нижнего угла,
 а в шаблоне они в мм/см от левого верхнего угла ценника — переводим здесь.
 """
+from functools import lru_cache
+
 import qrcode
 from reportlab.lib.colors import HexColor
 from reportlab.lib.units import cm, mm
@@ -128,18 +130,35 @@ def draw_circle(canvas: Canvas, el: CircleElement, unit: float, tag_height: floa
     )
 
 
-def draw_qr(canvas: Canvas, el: QrElement, data: dict, unit: float, tag_height: float) -> None:
+@lru_cache(maxsize=1024)
+def qr_rows(text: str) -> tuple[tuple[tuple[int, int], ...], ...]:
+    """Матрица QR в виде отрезков тёмных клеток по строкам: ((начало, длина), ...).
+    Кэшируется: у копий одного товара QR одинаковый."""
     qr = qrcode.QRCode(border=0)
-    qr.add_data(render_text(el.data, data))
-    matrix = qr.get_matrix()
+    qr.add_data(text)
+    rows = []
+    for cells in qr.get_matrix():
+        runs, start = [], None
+        for col, dark in enumerate([*cells, False]):
+            if dark and start is None:
+                start = col
+            elif not dark and start is not None:
+                runs.append((start, col - start))
+                start = None
+        rows.append(tuple(runs))
+    return tuple(rows)
 
-    size = el.size * unit
-    module = size / len(matrix)
+
+def draw_qr(canvas: Canvas, el: QrElement, data: dict, unit: float, tag_height: float) -> None:
+    rows = qr_rows(render_text(el.data, data))
+    module = el.size * unit / len(rows)
     left = el.x * unit
     top = tag_height - el.y * unit
 
+    # один контур из горизонтальных полос вместо отдельного квадрата на каждую клетку
+    path = canvas.beginPath()
+    for row, runs in enumerate(rows):
+        for start, length in runs:
+            path.rect(left + start * module, top - (row + 1) * module, length * module, module)
     canvas.setFillColor(HexColor(el.color))
-    for row, cells in enumerate(matrix):
-        for col, dark in enumerate(cells):
-            if dark:
-                canvas.rect(left + col * module, top - (row + 1) * module, module, module, stroke=0, fill=1)
+    canvas.drawPath(path, stroke=0, fill=1)
