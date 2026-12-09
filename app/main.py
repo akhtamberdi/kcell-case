@@ -1,6 +1,8 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Response
+from pydantic import BaseModel, Field
 
 from app.config import PRODUCTS_FILE, TEMPLATES_DIR
+from app.pdf import build_pdf
 from app.products import Product, ProductRepository
 from app.templates import Template, TemplateRepository
 
@@ -48,3 +50,39 @@ def save_template(template_id: str, template: Template) -> Template:
         raise HTTPException(status_code=400, detail="Template id in URL and body must match")
     templates.save(template)
     return template
+
+
+class RenderItem(BaseModel):
+    product_id: str
+    copies: int = Field(default=1, ge=1, le=1000)
+
+
+class RenderRequest(BaseModel):
+    template_id: str
+    items: list[RenderItem] = Field(min_length=1)
+
+
+@app.post("/render", response_class=Response)
+def render(request: RenderRequest) -> Response:
+    """PDF с ценниками на листах A4. Каждый товар печатается `copies` раз."""
+    template = templates.get(request.template_id)
+    if template is None:
+        raise HTTPException(status_code=404, detail=f"Template '{request.template_id}' not found")
+
+    tags = []
+    for item in request.items:
+        product = products.get(item.product_id)
+        if product is None:
+            raise HTTPException(status_code=404, detail=f"Product '{item.product_id}' not found")
+        tags += [product.model_dump()] * item.copies
+
+    try:
+        pdf = build_pdf(template, tags)
+    except (KeyError, ValueError) as error:
+        raise HTTPException(status_code=422, detail=str(error))
+
+    return Response(
+        content=pdf,
+        media_type="application/pdf",
+        headers={"Content-Disposition": 'attachment; filename="price-tags.pdf"'},
+    )
