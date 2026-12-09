@@ -6,6 +6,9 @@ services:
     volumes:
       - ./templates:/app/templates
       - ./data:/app/data
+    environment:
+      - ADMIN_USER=${ADMIN_USER:-admin}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-}
     restart: unless-stopped
 
   tests:

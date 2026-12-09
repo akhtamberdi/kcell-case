@@ -38,6 +38,22 @@ pytest
 ```
 </details>
 
+### Вход для редактирования
+
+Печать и предпросмотр доступны всем. Редактор и сохранение шаблонов (`PUT /templates/{id}`) требуют входа (HTTP Basic), если задан пароль:
+
+```bash
+ADMIN_USER=admin ADMIN_PASSWORD=secret docker compose up --build
+```
+
+Без `ADMIN_PASSWORD` вход выключен, это удобно для локальной разработки.
+
+### Деплой на Render
+
+В репозитории есть `render.yaml`. На [render.com](https://render.com): **New → Blueprint** → выбрать репозиторий → задать `ADMIN_PASSWORD` → **Deploy**. Render соберёт сервис из `Dockerfile`.
+
+На бесплатном тарифе нет постоянного диска, поэтому шаблоны, созданные в редакторе, сбрасываются при перезапуске сервиса. Шаблоны из `templates/` в репозитории есть всегда. Для постоянного хранения можно подключить к сервису Render Disk и смонтировать его в `/app/templates`.
+
 ## API
 
 | Метод | Путь | Описание |
@@ -118,6 +134,7 @@ curl -X POST http://localhost:8000/render \
 ```
 app/
   main.py          API
+  auth.py          вход для редактирования (HTTP Basic)
   products.py      товары (чтение data/products.json)
   templates.py     модель шаблона (Pydantic) и хранение в templates/*.json
   placeholders.py  подстановка данных товара в текст

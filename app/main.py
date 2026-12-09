@@ -1,7 +1,8 @@
-from fastapi import FastAPI, HTTPException, Response
+from fastapi import Depends, FastAPI, HTTPException, Response
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
+from app.auth import require_admin
 from app.config import PRODUCTS_FILE, STATIC_DIR, TEMPLATES_DIR
 from app.pdf import build_pdf
 from app.products import Product, ProductRepository
@@ -44,7 +45,7 @@ def get_template(template_id: str) -> Template:
     return template
 
 
-@app.put("/templates/{template_id}", response_model=Template)
+@app.put("/templates/{template_id}", response_model=Template, dependencies=[Depends(require_admin)])
 def save_template(template_id: str, template: Template) -> Template:
     """Создать или обновить шаблон."""
     if template.id != template_id:
@@ -116,6 +117,6 @@ def index() -> FileResponse:
     return FileResponse(STATIC_DIR / "index.html")
 
 
-@app.get("/editor", include_in_schema=False)
+@app.get("/editor", include_in_schema=False, dependencies=[Depends(require_admin)])
 def editor() -> FileResponse:
     return FileResponse(STATIC_DIR / "editor.html")
